@@ -12,6 +12,7 @@ import { UsuariosService } from './usuarios.service.js';
 import { CreateUsuarioDto } from './dto/create-usuario.dto.js';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto.js';
 import { ValidarUsuarioDto } from './dto/validar-usuario.dto.js';
+import { Public } from '../auth/public.decorator.js';
 
 @ApiTags('usuarios')
 @Controller('usuarios')
@@ -19,7 +20,7 @@ export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
 
   // POST /usuarios
-  @Post()
+  @Post('login')
   @ApiOperation({ summary: 'Cadastra um usuário' })
   @ApiResponse({
     status: 201,
@@ -73,7 +74,7 @@ export class UsuariosController {
   atualizar(@Param('id') id: string, @Body() dto: UpdateUsuarioDto) {
     return this.usuariosService.update(id, dto);
   }
-  
+
   // POST /usuarios/validar
   @Post('validar')
   @HttpCode(200)

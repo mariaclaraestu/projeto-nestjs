@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { ProdutosController } from './produtos.controller.js';
 import { ProdutosService } from './produtos.service.js';
 describe('ProdutosController', () => {
@@ -26,6 +27,10 @@ describe('ProdutosController', () => {
   });
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+  it('está protegido pelo JwtAuthGuard (Aula 31)', () => {
+    const guards = Reflect.getMetadata('__guards__', ProdutosController);
+    expect(guards?.includes(JwtAuthGuard)).toBe(true);
   });
   it('buscarPorId deve devolver o produto', async () => {
     produtosService.findOne.mockResolvedValue({
