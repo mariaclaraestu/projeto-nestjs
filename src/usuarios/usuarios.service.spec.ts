@@ -1,10 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { vi } from 'vitest';
 import * as bcrypt from 'bcrypt';
 import { UsuariosService } from './usuarios.service.js';
@@ -12,6 +8,7 @@ import { Usuario } from './schemas/usuario.schema.js';
 
 describe('UsuariosService', () => {
   let service: UsuariosService;
+
   // Model falso: os testes não precisam do MongoDB.
   const usuarioModel = {
     create: vi.fn(),
@@ -19,20 +16,25 @@ describe('UsuariosService', () => {
     findOne: vi.fn(),
     findById: vi.fn(),
   };
+
   const ID = '64f3a1b2c9e0d1f2a3b4c5d6';
+
   const dto = {
     nome: 'Bruno Lima',
     email: 'Bruno.Lima@empresa.com ',
     senha: 'minhaSenha123',
   };
+
   // Consulta falsa: x().select(...) devolve o valor.
   const comSelect = (valor: unknown, erro = false) => ({
     select: erro
       ? vi.fn().mockRejectedValue(valor)
       : vi.fn().mockResolvedValue(valor),
   });
+
   beforeEach(async () => {
     for (const m of Object.values(usuarioModel)) m.mockReset();
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsuariosService,
@@ -42,6 +44,7 @@ describe('UsuariosService', () => {
         },
       ],
     }).compile();
+
     service = module.get<UsuariosService>(UsuariosService);
   });
 
@@ -64,6 +67,21 @@ describe('UsuariosService', () => {
       email: 'bruno.lima@empresa.com',
     });
     expect(sel.select).toHaveBeenCalledWith('-senha -__v');
+  });
+
+  it('create ignora campos extras como roles (Aula 32)', async () => {
+    usuarioModel.create.mockResolvedValue({});
+    usuarioModel.findOne.mockReturnValue(comSelect({}));
+    await service.create({
+      ...dto,
+      roles: ['admin'],
+      _id: 'forjado',
+    } as never);
+    expect(usuarioModel.create).toHaveBeenCalledWith({
+      nome: dto.nome,
+      email: dto.email,
+      senha: dto.senha,
+    });
   });
 
   it('findAll nunca deve pedir a senha', async () => {
@@ -119,6 +137,7 @@ describe('UsuariosService', () => {
       );
     });
   });
+
   describe('erros do banco (Aula 27)', () => {
     // O service não traduz mais: o erro bruto sobe até o
     // MongoExceptionFilter.

@@ -1,10 +1,12 @@
 import * as bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
 import { UsuarioSchema } from './usuario.schema.js';
+
 // Testa o hook pre('save') sem precisar do MongoDB: os hooks
 // registrados no Schema são chamados diretamente.
 describe('UsuarioSchema (hook pre-save)', () => {
   const Modelo = mongoose.model('UsuarioTeste', UsuarioSchema);
+
   // Roda os hooks "pre save" registrados no Schema.
   const rodarHook = async (doc: InstanceType<typeof Modelo>) => {
     const hooks =
@@ -19,6 +21,7 @@ describe('UsuarioSchema (hook pre-save)', () => {
       ).s.hooks._pres.get('save') ?? [];
     for (const h of hooks) await h.fn.call(doc);
   };
+
   // Documento "já gravado" (como se viesse do banco).
   const doBanco = (senha: string) =>
     Modelo.hydrate({
@@ -27,6 +30,39 @@ describe('UsuarioSchema (hook pre-save)', () => {
       email: 'ana@empresa.com',
       senha,
     });
+
+  it('usuário novo nasce com o perfil operador (Aula 32)', () => {
+    const doc = new Modelo({
+      nome: 'Ana',
+      email: 'ana@empresa.com',
+      senha: 'minhaSenha123',
+    });
+    expect(Array.from(doc.roles)).toEqual(['operador']);
+    expect(doc.validateSync()).toBeUndefined();
+  });
+
+  it('aceita o perfil admin', () => {
+    const doc = new Modelo({
+      nome: 'Ana',
+      email: 'ana@empresa.com',
+      senha: 'x',
+      roles: ['admin'],
+    });
+    expect(doc.validateSync()).toBeUndefined();
+  });
+
+  it('recusa um perfil fora do enum', () => {
+    const doc = new Modelo({
+      nome: 'Ana',
+      email: 'ana@empresa.com',
+      senha: 'x',
+      roles: ['superusuario'],
+    });
+    const erro = doc.validateSync();
+    expect(erro).toBeDefined();
+    expect(Object.keys(erro?.errors ?? {})).toEqual(['roles.0']);
+  });
+
   it('deve criptografar a senha de um usuário novo', async () => {
     const doc = new Modelo({
       nome: 'Ana',
@@ -40,6 +76,7 @@ describe('UsuarioSchema (hook pre-save)', () => {
       true,
     );
   });
+
   it('não deve criptografar de novo se a senha não mudou', async () => {
     const hash = await bcrypt.hash('minhaSenha123', 4);
     const doc = doBanco(hash);
@@ -47,6 +84,7 @@ describe('UsuarioSchema (hook pre-save)', () => {
     await rodarHook(doc);
     expect(doc.senha).toBe(hash);
   });
+
   it('deve gerar hash novo quando a senha muda', async () => {
     const hash = await bcrypt.hash('minhaSenha123', 4);
     const doc = doBanco(hash);
